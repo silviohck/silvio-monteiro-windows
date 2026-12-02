@@ -155,3 +155,70 @@ public sealed class ConectarGoogleJanela : Dialogo
         }
     }
 }
+
+/// <summary>
+/// Restaurar uma cópia (RestaurarBackupView do Mac): a lista das cópias diárias, com a data e quantos pacientes e
+/// documentos cada uma tem; restaurar volta os dados para a cópia escolhida, com confirmação. Antes, os dados de agora
+/// viram uma cópia (dá para desfazer). A fila de impressão e os arquivos Word não mudam.
+/// </summary>
+public sealed class RestaurarBackupJanela : Dialogo
+{
+    private readonly JanelaPrincipal _janela;
+    private readonly ContentControl _lista = new();
+
+    public RestaurarBackupJanela(JanelaPrincipal janela) : base("Restaurar uma cópia dos dados", 640, 620)
+    {
+        _janela = janela;
+        var p = Ui.Coluna(12);
+        p.Add(Ui.Texto("O app guarda sozinho uma cópia dos pacientes, locais e histórico por dia (dos últimos 30 dias). Restaurar volta os dados para como estavam na cópia escolhida; os dados de agora viram uma cópia antes, para poder desfazer. A fila de impressão e os arquivos Word não mudam."));
+        p.Add(_lista);
+        Corpo = Ui.Pagina(p, 600);
+        var pasta = Ui.Botao("Abrir a pasta das cópias", () => Ui.AbrirPasta(janela.Arm.PastaBackups), glifo: Ui.GPastaAberta);
+        var outro = Ui.Botao("Usar outro arquivo…", () => { if (_janela.ImportarDados()) Montar(); }, glifo: Ui.GImportar,
+            dica: "Um dados.json de outro computador ou guardado em outro lugar (Juntar ou Substituir)");
+        outro.Margin = new Thickness(8, 0, 0, 0);
+        var esquerda = Ui.Linha(0, pasta, outro);
+        esquerda.VerticalAlignment = VerticalAlignment.Center;
+        Rodape.Children.Add(esquerda);
+        AdicionarBotao("Fechar", Close, principal: true);
+        Montar();
+    }
+
+    private void Montar()
+    {
+        var copias = _janela.Arm.CopiasDosDados();
+        var p = Ui.Coluna(4);
+        if (copias.Count == 0) p.Add(Ui.Texto("Ainda não há cópias guardadas.", Estilo.Normal, Tema.TextoSecundario));
+        var pt = new System.Globalization.CultureInfo("pt-BR");
+        foreach (var copia in copias)
+        {
+            var textos = Ui.Coluna(2);
+            var data = Ui.Texto(copia.Data.ToString("dd 'de' MMMM 'de' yyyy, HH:mm", pt));
+            data.FontWeight = FontWeights.SemiBold;
+            textos.Add(data);
+            textos.Add(Ui.Texto($"{Texto.Plural(copia.Pacientes, "paciente", "pacientes")} · {Texto.Plural(copia.Documentos, "documento", "documentos")}"
+                + (copia.AntesDeImportar ? " · feita antes de importar/restaurar" : ""), Estilo.Apoio));
+            var restaurar = Ui.Botao("Restaurar…", () => Restaurar(copia));
+            restaurar.VerticalAlignment = VerticalAlignment.Center;
+            var linha = Ui.Extremos(textos, restaurar);
+            var cartao = Ui.Cartao(linha, Tema.Superficie, 8, 10);
+            p.Add(cartao);
+        }
+        _lista.Content = p;
+    }
+
+    private void Restaurar(Armazenamento.CopiaDosDados copia)
+    {
+        if (!Ui.Confirmar($"Voltar os dados para a cópia de {copia.Data:dd/MM/yyyy HH:mm}?",
+            $"Ficam {Texto.Plural(copia.Pacientes, "paciente", "pacientes")} e {Texto.Plural(copia.Documentos, "documento", "documentos")} no histórico. " +
+            "O que foi feito depois dessa cópia sai do app (os dados de agora são guardados antes, como uma nova cópia). A fila de impressão continua a de agora.", true)) return;
+        try
+        {
+            var resumo = _janela.Arm.ImportarDados(copia.Arquivo, Armazenamento.ModoDeImportacao.Substituir);
+            _janela.Recarregar();
+            Montar();
+            Ui.Informar(resumo);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { Ui.Erro(ex.Message); }
+    }
+}

@@ -78,6 +78,14 @@ public sealed class GerarView : UserControl
         Grid.SetColumn(rolagemDoPainel, 2);
         _grade.Children.Add(rolagemDoPainel);
         Arm.Mudou += () => Dispatcher.InvokeAsync(() => { if (IsVisible) AtualizarPainel(); });
+        // Ctrl+Enter gera o documento (⌘↩ no Mac).
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.Control || Modelo is not { } m) return;
+            e.Handled = true;
+            if (NomeDigitado.Length == 0 && m.Campos.Any(CamposAutomaticos.EhNomeDoPaciente)) return;
+            Ui.ExecutarAsync(() => Gerar(m.Id));
+        };
     }
 
     private LocalAtendimento? Local => Arm.Dados.Locais.FirstOrDefault(l => l.Id.ToString() == Ajustes.Atual.LocalSelecionado);
@@ -224,9 +232,11 @@ public sealed class GerarView : UserControl
         var modelos = ModelosDaSubpasta;
         if (!modelos.Any(m => m.Id == _modeloId))
         {
-            // Ao trocar de local, fica com o modelo de mesmo nome deste local, se houver.
+            // Ao trocar de local, fica com o modelo de mesmo nome deste local, se houver. Nunca escolhe sozinho o
+            // primeiro da lista (como no Mac): com mais de um modelo na subpasta, fica "Escolha…" até você escolher —
+            // senão um clique rápido em Gerar saía com o modelo errado.
             var mesmoNome = Modelo is { } anterior ? modelos.FirstOrDefault(m => m.Nome == anterior.Nome) : null;
-            _modeloId = (mesmoNome ?? modelos.FirstOrDefault())?.Id;
+            _modeloId = (mesmoNome ?? (modelos.Count == 1 ? modelos[0] : null))?.Id;
             _copias = Modelo?.Copias ?? 1;
         }
     }
@@ -531,10 +541,11 @@ public sealed class GerarView : UserControl
     {
         if (NomeDigitado.Length < 2 || Homonimos.Count > 0) return [];
         var local = Local;
-        return Arm.PacientesOrdenados
+        // Filtra antes de pôr em ordem (ordenar todos os pacientes a cada letra deixava a digitação lenta).
+        return Arm.Dados.Pacientes
             .Where(p => Texto.Contem(p.Nome, NomeDigitado)
                 && (local == null || Arm.LocaisDoPaciente(p).Any(l => l.Id == local.Id)))
-            .Take(8).ToList();
+            .OrderBy(p => p.Nome, Texto.Ordem).Take(8).ToList();
     }
 
     private void AtualizarSituacaoPaciente()
@@ -726,14 +737,17 @@ public sealed class GerarView : UserControl
                 else if (_imprimindo) aviso.Children.Add(Ui.Texto("Enviando…", Estilo.Normal, Tema.TextoSecundario));
             }
         }
-        // O botão lê o modelo escolhido na hora do clique (nunca um modelo guardado de antes).
-        var gerar = Ui.Botao("Gerar documento", () => Ui.ExecutarAsync(Gerar), principal: true, glifo: Ui.GSalvar);
-        gerar.IsDefault = true;
+        // O nome no botão é o do modelo que vai sair de verdade; se na hora do clique o modelo for outro (tela
+        // desatualizada), nada é gerado (como no Mac). Ctrl+Enter gera; o Enter sozinho não (ao terminar de digitar o
+        // nome, ele gerava sem querer).
+        var esperado = modelo.Id;
+        var gerar = Ui.Botao($"Gerar “{modelo.Nome}”", () => Ui.ExecutarAsync(() => Gerar(esperado)), principal: true, glifo: Ui.GSalvar);
+        gerar.MaxWidth = 420;
         gerar.Padding = new Thickness(18, 9, 18, 9);
         gerar.IsEnabled = !_geracaoConcluida && !PrecisaEscolherPaciente && !(NomeDigitado.Length == 0 && modelo.Campos.Any(CamposAutomaticos.EhNomeDoPaciente));
         gerar.ToolTip = _geracaoConcluida ? "Este documento já foi gerado. Altere os dados, escolha outro modelo ou clique em Próximo paciente."
             : PrecisaEscolherPaciente ? "Escolha qual dos pacientes com este nome é o certo"
-            : NomeDigitado.Length == 0 ? "Digite o nome do paciente" : "Gerar o documento (Enter)";
+            : NomeDigitado.Length == 0 ? "Digite o nome do paciente" : $"Gerar o documento com o modelo “{modelo.Nome}” (Ctrl+Enter)";
         ToolTipService.SetShowOnDisabled(gerar, true);
         var proximo = BotaoProximo();
         proximo.Padding = new Thickness(16, 9, 16, 9);
@@ -777,9 +791,15 @@ public sealed class GerarView : UserControl
 
     // MARK: Gerar e imprimir
 
-    private async Task Gerar()
+    private async Task Gerar(Guid? esperado = null)
     {
         if (_geracaoConcluida || PrecisaEscolherPaciente) return;
+        if (esperado != null && Modelo is { } agora && agora.Id != esperado)
+        {
+            Ui.Erro($"O modelo escolhido mudou para “{agora.Nome}”. Confira o Modelo e clique em Gerar de novo.");
+            Atualizar();
+            return;
+        }
         // Sempre o modelo que está na tela agora, e só se for da subpasta e do local escolhidos.
         if (Modelo is not { } modelo || modelo.Categoria != _subpasta || !Arm.ModelosPara(Local).Any(m => m.Id == modelo.Id))
         {
@@ -908,10 +928,9 @@ public sealed class GerarView : UserControl
         if (_filtroDia != null && !dias.Any(d => d.Item2 == _filtroDia)) _filtroDia = null;
         p.Add(Ui.Escolha(dias, _filtroDia, v => { _filtroDia = v; AtualizarPainel(); }, 160));
 
-        // Os mais recentes entram na lista (até 12; num dia escolhido, todos); na tela, em ordem alfabética.
+        // Do atendimento mais recente para o mais antigo (até 12; num dia escolhido, todos), como no Mac.
         var recentes = Arm.PacientesRecentes(filtroLocal.Length == 0 ? null : filtroLocal, _filtroDia, _filtroDia == null ? 12 : int.MaxValue,
-                Ajustes.Atual.RecentesLimposEm, Ajustes.Atual.RecentesOcultos)
-            .OrderBy(r => r.Paciente.Nome, Texto.Ordem).ToList();
+            Ajustes.Atual.RecentesLimposEm, Ajustes.Atual.RecentesOcultos);
         if (recentes.Count == 0)
             p.Add(Ui.Texto(filtroLocal.Length == 0 && _filtroDia == null ? "Os pacientes aparecem aqui depois do primeiro documento gerado." : "Nenhum paciente com esse filtro.", Estilo.Apoio));
         foreach (var (paciente, ultimo) in recentes) p.Add(LinhaDoRecente(paciente, ultimo));

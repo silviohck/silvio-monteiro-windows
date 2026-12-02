@@ -48,6 +48,15 @@ public static class ModelosDeAtendimento
 
     public static string Simples(string texto) => Texto.Normalizar(texto);
 
+    /// <summary>CID sem ponto, onde procurar e nome, já sem acentos, para a busca.</summary>
+    private sealed record TextoDeBusca(string Cid, string Onde, string Nome)
+    {
+        public TextoDeBusca(ModeloDeAtendimento m) : this(Simples(m.Cid).Replace(".", ""), Simples(m.Nome + " " + m.Diagnostico + " " + m.Cid), Simples(m.Nome)) { }
+    }
+
+    private static readonly Lazy<TextoDeBusca[]> _textosDosProntos = new(() => [.. Prontos.Select(m => new TextoDeBusca(m))]);
+    private static TextoDeBusca[] TextosDosProntos => _textosDosProntos.Value;
+
     /// <summary>Busca pelo nome da doença, pelo diagnóstico ou pelo CID (com ou sem ponto). Primeiro os seus modelos,
     /// depois os escritos um a um e por último os modelos por tipo.</summary>
     public static List<ModeloDeAtendimento> Buscar(string termo, IEnumerable<ModeloDeAtendimento> meus, int limite = 12)
@@ -56,20 +65,19 @@ public static class ModelosDeAtendimento
         if (texto.Length < 2) return [];
         var palavras = texto.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var codigo = texto.Replace(".", "");
-        int? Nota(ModeloDeAtendimento modelo)
+        int? Nota(ModeloDeAtendimento modelo, TextoDeBusca busca)
         {
-            var cid = Simples(modelo.Cid).Replace(".", "");
-            var onde = Simples(modelo.Nome + " " + modelo.Diagnostico + " " + modelo.Cid);
             int nota;
-            if (cid == codigo) nota = 0;
-            else if (codigo.Length > 1 && char.IsLetter(codigo[0]) && char.IsDigit(codigo[1]) && cid.StartsWith(codigo, StringComparison.Ordinal)) nota = 1;
-            else if (palavras.All(p => onde.Contains(p, StringComparison.Ordinal))) nota = Simples(modelo.Nome).StartsWith(texto, StringComparison.Ordinal) ? 2 : 3;
+            if (busca.Cid == codigo) nota = 0;
+            else if (codigo.Length > 1 && char.IsLetter(codigo[0]) && char.IsDigit(codigo[1]) && busca.Cid.StartsWith(codigo, StringComparison.Ordinal)) nota = 1;
+            else if (palavras.All(p => busca.Onde.Contains(p, StringComparison.Ordinal))) nota = busca.Nome.StartsWith(texto, StringComparison.Ordinal) ? 2 : 3;
             else return null;
             if (modelo.Meu) nota -= 10; else if (modelo.Generico) nota += 5;
             return nota;
         }
-        return meus.Concat(Prontos)
-            .Select(m => (Modelo: m, Nota: Nota(m)))
+        // Os textos de busca dos modelos do app ficam prontos uma vez só (não a cada letra digitada).
+        return meus.Select(m => (Modelo: m, Nota: Nota(m, new TextoDeBusca(m))))
+            .Concat(Prontos.Select((m, i) => (Modelo: m, Nota: Nota(m, TextosDosProntos[i]))))
             .Where(x => x.Nota != null)
             .OrderBy(x => x.Nota).ThenBy(x => x.Modelo.Nome, Texto.Ordem)
             .Take(limite).Select(x => x.Modelo).ToList();

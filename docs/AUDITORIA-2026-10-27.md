@@ -79,3 +79,13 @@ Pedido do proprietário: "porte todas as alterações que fizemos no app do Mac 
 Invariantes mantidos: A → B → A no Prontuário (trocar de paciente limpa o atendimento; só a identificação vai para o cadastro, testado); a junção nunca apaga nada; a fila continua sem reenvio automático. 91 testes de regressão.
 
 Riscos remanescentes: Word e impressora reais; Google Drive com a conta real e com o Mac ao mesmo tempo (a mesma credencial do Google Cloud precisa estar nos Secrets dos dois repositórios); aparência da ficha impressa no Windows.
+
+## 02/12/2026 — Alterações do Mac de 23 e 24/11 portadas
+
+- **Gerar documento**: trocar de subpasta não escolhe sozinho o primeiro modelo (com mais de um, fica "Escolha…"); o botão mostra o modelo que vai sair ("Gerar “Laudo ortopédico”") e não gera se, na hora do clique, o modelo for outro; só **Ctrl+Enter** gera (o Enter ao terminar de digitar o nome gerava sem querer). Reduz o risco de documento com o modelo errado.
+- **Atendidos recentemente**: do mais recente para o mais antigo.
+- **Backup**: "Restaurar uma cópia…" lista as cópias diárias com data, pacientes e documentos e restaura com confirmação; os dados de agora são guardados antes. Restaurar ou substituir **não traz a fila de impressão do arquivo** (invariante 3: nada é reimpresso por engano). "Usar outro arquivo…" (Juntar ou Substituir) fica dentro da restauração.
+- Saíram, como no Mac, o **Compactar (.zip)** e o **Enviar pasta ao Google Drive**; a cópia dos dados no Google Drive continua.
+- **Desempenho**: locais de cada paciente calculados uma vez até a próxima gravação; sugestões de paciente filtradas antes de ordenar; busca de modelos de atendimento com textos já preparados. A gravação agrupada do Mac não foi portada (no Windows cada mudança continua gravada na hora, de forma atômica).
+- Não portado: os ajustes de layout do Mac da branch de teste de 30/11 (barra lateral que rola e o X do nome), que ainda não estão no app do Mac em uso; a barra lateral do Windows já rola.
+- 93 testes de regressão (2 novos: lista de cópias e restauração que mantém a fila).
