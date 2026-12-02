@@ -59,7 +59,9 @@ Aba **Prontuário**: escolha o local e a ficha (já vêm a *Avaliação ortopéd
 
 ## Backup e Google Drive
 
-Na barra lateral, em **Backup**: *Compactar (.zip)…*, *Importar dados (.json)…* (**Juntar** ou **Substituir**), *Enviar pasta ao Google Drive* e *Conectar ao Google Drive…*. Conectado, o app guarda “Orthck - dados.json” no Drive e junta o que mudou em outro computador (Mac ou Windows) com a mesma conta. Nada vai para o Drive sem conectar. A credencial do Google entra no app pelos Secrets `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` do repositório (os mesmos do Mac); sem eles, a janela pede o arquivo `client_secret….json`.
+Uma vez por dia o app guarda sozinho uma cópia dos dados (as dos últimos 30 dias). Para voltar atrás, use **Restaurar uma cópia…** em *Backup*, na barra lateral: aparece a lista das cópias com a data e quantos pacientes e documentos cada uma tem; escolha uma e confirme. Antes, os dados de agora também viram uma cópia (dá para desfazer). A fila de impressão e os arquivos Word não mudam. **Usar outro arquivo…** traz um `dados.json` de outro computador: **Juntar** ou **Substituir**.
+
+**Conectar ao Google Drive…**: o app guarda “Orthck - dados.json” no Drive e junta o que mudou em outro computador (Mac ou Windows) com a mesma conta. Nada vai para o Drive sem conectar. A credencial do Google entra no app pelos Secrets `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` do repositório (os mesmos do Mac); sem eles, a janela pede o arquivo `client_secret….json`.
 
 ## Tabelas CID-10 / SIGTAP
 

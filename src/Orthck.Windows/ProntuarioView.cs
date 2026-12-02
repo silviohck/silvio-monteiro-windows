@@ -116,9 +116,9 @@ public sealed class ProntuarioView : UserControl
     {
         if (NomeDigitado.Length < 2 || Homonimos.Count > 0) return [];
         var local = Local;
-        return Arm.PacientesOrdenados
+        return Arm.Dados.Pacientes
             .Where(p => Texto.Contem(p.Nome, NomeDigitado) && (local == null || Arm.LocaisDoPaciente(p).Any(l => l.Id == local.Id)))
-            .Take(6).ToList();
+            .OrderBy(p => p.Nome, Texto.Ordem).Take(6).ToList();
     }
 
     private string Lado => Ajustes.Atual.LadoModelo is "DIREITO" or "ESQUERDO" or "BILATERAL" ? Ajustes.Atual.LadoModelo : "DIREITO";

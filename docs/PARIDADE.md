@@ -2,7 +2,7 @@
 
 Esta matriz diferencia **código implementado**, **paridade completa** e **testes reais**, evitando marcar como pronto algo que apenas parece pronto.
 
-Atualizada em 18/11/2026 (todas as alterações do Mac até 17/11/2026: Prontuário, negrito, Google Drive, Limpar fila); reescrita a partir do código do Mac no PR #6.
+Atualizada em 02/12/2026 (todas as alterações do Mac até 24/11/2026); reescrita a partir do código do Mac no PR #6.
 
 | Funcionalidade (Mac) | Windows | Pendência |
 |---|---|---|
@@ -25,7 +25,7 @@ Atualizada em 18/11/2026 (todas as alterações do Mac até 17/11/2026: Prontuá
 | Nome do documento nunca repete um do Histórico (o Word imprimiria o que já estivesse aberto) | Igual (06/11/2026) | — |
 | Painel lateral: "Imprimir fila (N)" e "Atendidos recentemente" (12, por local e por dia, com documentos) | Igual (06/11/2026) | Conferir visual no Windows real |
 | Fila: enviado sai sozinho após 2 min; mesmo arquivo não é reenviado em 20 s; "Parar todas as impressões" | Igual (06/11/2026; cancela trabalhos do spooler pelo System.Printing) | Homologar com impressora real |
-| Google Drive: cópia automática do dados.json (envia até 30 s depois de cada mudança e ao fechar; junta a cada 30 s o que mudou em outro computador) e "Enviar pasta ao Google Drive" (.zip) | Igual (18/11/2026), a pedido do proprietário; só depois de "Conectar ao Google Drive…"; credencial pelos Secrets `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` ou pelo arquivo client_secret….json | Testar com a conta real e com o Mac ao mesmo tempo; a mesma credencial (projeto do Google Cloud) do Mac é necessária para os dois verem o mesmo arquivo. Avaliar LGPD (dados clínicos no Drive da conta do médico) |
+| Google Drive: cópia automática do dados.json (envia até 30 s depois de cada mudança e ao fechar; junta a cada 30 s o que mudou em outro computador). O "Enviar pasta ao Google Drive" saiu (Mac, 24/11) | Igual (18/11/2026), a pedido do proprietário; só depois de "Conectar ao Google Drive…"; credencial pelos Secrets `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` ou pelo arquivo client_secret….json | Testar com a conta real e com o Mac ao mesmo tempo; a mesma credencial (projeto do Google Cloud) do Mac é necessária para os dois verem o mesmo arquivo. Avaliar LGPD (dados clínicos no Drive da conta do médico) |
 | Prontuário: fichas prontas (Araruna CER II, Alagoa Grande), importar ficha .docx, identificação do cadastro, linhas da ficha (o que não cabe desce, Enter quebra a linha), exames complementares junto do exame físico | Igual (18/11/2026) | Conferir a ficha impressa no Windows real |
 | Prontuário: 1.050 modelos de atendimento, busca por doença ou CID, lado (Direito/Esquerdo/Bilateral) com concordância e troca no texto já escrito, favoritos por local (reorganizar), "Meus modelos" | Igual (18/11/2026) | — |
 | Prontuário: Tab pula para o próximo ___, "Tirar os ___ não preenchidos", Limpar por campo, Limpar ficha, Próximo paciente, Ctrl+Enter gera | Igual (18/11/2026; Ctrl no lugar de ⌘) | — |
@@ -43,8 +43,12 @@ Atualizada em 18/11/2026 (todas as alterações do Mac até 17/11/2026: Prontuá
 | Impressora escolhida na barra lateral | Lista do Windows; não muda a impressora padrão | Testar impressoras de rede |
 | Procurar/instalar impressoras na rede | Abre Configurações › Impressoras do Windows | — |
 | CID-10 e SIGTAP embutidos (TUSS removida nos dois), busca sem acentos, filtro por capítulo/grupo, copiar | Igual (mesmas tabelas, `tools/gerar_tabelas.py`) | — |
-| Compactar pasta sincronizada (.zip) com backup dos dados | Igual | — |
-| Backup diário (30) | Igual + restauração guiada em Ajustes e ao abrir com dados ilegíveis | — |
+| Compactar pasta sincronizada (.zip) | Saiu, como no Mac (24/11/2026); a cópia fora do computador é a do Google Drive | — |
+| Backup diário (30) e "Restaurar uma cópia…" (lista com data, pacientes e documentos; os dados de agora viram uma cópia; a fila de agora continua) | Igual (02/12/2026); também ao abrir com dados ilegíveis | — |
+| Gerar: trocar de subpasta não escolhe sozinho o primeiro modelo (só quando há um único) | Igual (02/12/2026) | — |
+| Gerar: o botão mostra o modelo ("Gerar “Laudo”") e não gera se o modelo mudou; só Ctrl+Enter gera (o Enter sozinho não) | Igual (02/12/2026; Ctrl no lugar de ⌘) | — |
+| Atendidos recentemente do mais recente para o mais antigo | Igual (02/12/2026) | — |
+| Desempenho: locais de cada paciente calculados uma vez, sugestões filtradas antes de ordenar, busca de modelos de atendimento com textos prontos | Igual (02/12/2026). A gravação agrupada do Mac não foi portada: no Windows cada mudança continua gravada na hora (mais segura) e a sincronização da pasta já gravava uma vez só | — |
 | Aparência Sereno, claro/escuro, tamanho do texto, atalhos | Igual (Ctrl +, Ctrl −, Ctrl 0, Ctrl+Shift+N) | — |
 | Importar dados do Mac | dados.json + pasta Modelos | Testar com dados reais anonimizados |
 | Segurança clínica/LGPD | Dados só no computador | Controle de acesso, criptografia |

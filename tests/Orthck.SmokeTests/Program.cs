@@ -174,8 +174,8 @@ try
     var resumo = imp.ImportarDadosDoMac(Path.Combine(pastaMac, "dados.json"));
     Assert(imp.Dados.Modelos.Single().Copias == 2 && File.Exists(imp.UrlDoModelo(imp.Dados.Modelos[0])) && resumo.Contains("1 paciente"),
         "importa dados e cópias dos modelos do Mac");
-    Assert(imp.Dados.FilaImpressao[0].Situacao == SituacaoImpressao.Incerto && imp.Dados.PastaSincronizada == "" && imp.Dados.Locais[0].Pasta == "",
-        "importação: envio interrompido fica incerto e caminhos do Mac são descartados");
+    Assert(imp.Dados.FilaImpressao.Count == 0 && imp.Dados.PastaSincronizada == "" && imp.Dados.Locais[0].Pasta == "",
+        "importação: a fila do arquivo não entra (nada é reimpresso) e caminhos do Mac são descartados");
     Assert(imp.Dados.Historico[0].Data == new DateTimeOffset(2026, 10, 27, 13, 0, 0, TimeSpan.Zero) && imp.Dados.Locais[0].Tipos.Count > 0,
         "datas do Mac e tipos por local");
     Assert(File.ReadAllText(imp.ArquivoDados).Contains("campoFuturo"), "preserva campos desconhecidos do Mac");
@@ -283,10 +283,6 @@ try
     await sync.SincronizarAsync();
     Assert(sync.Dados.Modelos.Count == 2 && sync.Sincronizacao.Erros.Count == 1, "pasta indisponível não remove nenhum modelo");
     Directory.Move(pastaSync + " (desconectada)", pastaSync);
-    var zip = Path.Combine(raiz, "pasta.zip");
-    await sync.CompactarPastaSincronizadaAsync(zip);
-    using (var z = ZipFile.OpenRead(zip))
-        Assert(z.Entries.Any(e => e.FullName.EndsWith("Orthck - dados (backup).json")) && !z.Entries.Any(e => e.Name.StartsWith("~$")), "compactar pasta leva os dados e deixa os temporários");
     // Modelo editado no Word antes da sincronização: na hora de gerar, a cópia é atualizada.
     var originalRx = rx.Origem!.Split('/').Aggregate(pastaSync, Path.Combine);
     Assert(!sync.AtualizarModeloDaPasta(rx), "modelo em dia não é copiado de novo");
@@ -466,6 +462,29 @@ try
     Assert(GoogleDrive.LerCredencial(Path.Combine(raiz, "client_secret.json")) == ("id-de-teste.apps.googleusercontent.com", "segredo-de-teste")
         && !new GoogleDrive(Path.Combine(raiz, "prontuario")).Conectado && !pront.GoogleConectado && !pront.EnvioPendente,
         "Google Drive: credencial do arquivo e nada conectado nem enviado sem autorização");
+
+    // ===== Restaurar uma cópia (Mac, 24/11) =====
+    var rest = new Armazenamento(Path.Combine(raiz, "restaurar"));
+    var primeiro = rest.NovoPaciente("PRIMEIRO");
+    Directory.CreateDirectory(rest.PastaBackups);
+    var copiaDoDia1 = Path.Combine(rest.PastaBackups, "dados-2026-11-01.json");
+    File.Copy(rest.ArquivoDados, copiaDoDia1);
+    File.SetLastWriteTime(copiaDoDia1, new DateTime(2026, 11, 1, 8, 0, 0));
+    File.WriteAllText(Path.Combine(rest.PastaBackups, "dados-2026-11-02.json"), "{ quebrado");
+    rest.NovoPaciente("SEGUNDO");
+    var docRest = Path.Combine(raiz, "rest.docx"); File.Copy(a, docRest);
+    var docR = new DocumentoGerado { Modelo = "Laudo", Paciente = "SEGUNDO", Caminho = docRest };
+    rest.Registrar(docR);
+    var naFila = rest.AdicionarAFila(docR, 1);
+    var copias = rest.CopiasDosDados();
+    Assert(copias.Count == 1 && copias[0].Pacientes == 1 && copias[0].Documentos == 0 && !copias[0].AntesDeImportar,
+        "cópias dos dados: lista com pacientes e documentos; arquivo ilegível fica de fora");
+    rest.ImportarDados(copias[0].Arquivo, Armazenamento.ModoDeImportacao.Substituir);
+    Assert(rest.Dados.Pacientes.Single().Id == primeiro.Id && rest.Dados.FilaImpressao.Single().Id == naFila.Id
+        && rest.CopiasDosDados().Any(c => c.AntesDeImportar && c.Pacientes == 2 && c.Documentos == 1),
+        "restaurar volta os dados, mantém a fila de agora (nada reimpresso) e guarda os dados de antes como cópia");
+    Assert(ModelosDeAtendimento.Buscar("tunel do carpo", []).Count > 0 && ModelosDeAtendimento.Buscar("M17", []).All(m => m.Cid.StartsWith("M17")),
+        "busca de modelos de atendimento com textos preparados");
 
     Console.WriteLine(falhas == 0 ? "Todos os testes passaram." : $"{falhas} teste(s) falharam.");
 }

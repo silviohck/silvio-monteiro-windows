@@ -138,6 +138,7 @@ public sealed partial class Armazenamento
     /// <summary>Grava agora (gravação atômica: arquivo temporário + troca). Chamado depois de cada alteração.</summary>
     public void Salvar()
     {
+        _locaisAtendidos = null;
         FazerBackupDoDia();
         Gravar(Dados, ArquivoDados);
         MarcarEnvioAoDrive();
@@ -199,6 +200,32 @@ public sealed partial class Armazenamento
     /// <summary>Backups diários, do mais novo para o mais antigo.</summary>
     public IReadOnlyList<string> Backups() => !Directory.Exists(PastaBackups) ? [] :
         Directory.GetFiles(PastaBackups, "dados-*.json").OrderByDescending(Path.GetFileName, StringComparer.Ordinal).ToArray();
+
+    /// <summary>Uma cópia dos dados guardada em Backups: a do dia (feita sozinha, antes da primeira mudança do dia) ou a
+    /// feita antes de importar ou restaurar.</summary>
+    public sealed record CopiaDosDados(string Arquivo, DateTime Data, bool AntesDeImportar, int Pacientes, int Documentos);
+
+    /// <summary>As cópias guardadas em Backups, da mais nova para a mais antiga (para "Restaurar uma cópia…", como no Mac).
+    /// Só conta pacientes e documentos; um arquivo que não se lê não entra na lista.</summary>
+    public List<CopiaDosDados> CopiasDosDados()
+    {
+        if (!Directory.Exists(PastaBackups)) return [];
+        var lista = new List<CopiaDosDados>();
+        foreach (var arquivo in Directory.GetFiles(PastaBackups, "*.json"))
+        {
+            var nome = Path.GetFileName(arquivo);
+            var antes = nome.StartsWith("antes-de-importar-", StringComparison.OrdinalIgnoreCase);
+            if (!antes && !nome.StartsWith("dados-", StringComparison.OrdinalIgnoreCase)) continue;
+            try
+            {
+                using var json = JsonDocument.Parse(File.ReadAllBytes(arquivo));
+                int Contar(string chave) => json.RootElement.TryGetProperty(chave, out var e) && e.ValueKind == JsonValueKind.Array ? e.GetArrayLength() : 0;
+                lista.Add(new CopiaDosDados(arquivo, File.GetLastWriteTime(arquivo), antes, Contar("pacientes"), Contar("historico")));
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { }
+        }
+        return [.. lista.OrderByDescending(c => c.Data)];
+    }
 
     /// <summary>
     /// Restaura um backup: o dados.json atual (se houver) é guardado antes como dados-antes-da-restauracao-….json.
@@ -266,7 +293,9 @@ public sealed partial class Armazenamento
 
     private string Substituir(string arquivo, DadosApp novos)
     {
-        MarcarEnviosInterrompidos(novos);
+        // A fila de impressão continua a de agora (como no Mac): a de uma cópia antiga poderia trazer de volta, como
+        // "aguardando", documentos que já foram impressos depois dela.
+        novos.FilaImpressao = Dados.FilaImpressao;
         // Pastas de outro computador (do Mac: /Users/…) podem não existir neste: mantém as daqui.
         if (novos.PastaSincronizada.Length > 0 && (novos.PastaSincronizada.StartsWith('/') || !Directory.Exists(novos.PastaSincronizada)))
             novos.PastaSincronizada = Dados.PastaSincronizada;
@@ -292,6 +321,7 @@ public sealed partial class Armazenamento
         // Primeiro grava; só então a sessão passa a usar os dados novos.
         Gravar(novos, ArquivoDados);
         Dados = novos;
+        _locaisAtendidos = null;
         if (InstalarFichasProntas()) Gravar(Dados, ArquivoDados);
         Mudou?.Invoke();
 
@@ -354,6 +384,7 @@ public sealed partial class Armazenamento
             if (!Dados.FavoritosPorLocal.TryGetValue(chave, out var lista)) Dados.FavoritosPorLocal[chave] = lista = [];
             lista.Add(nome);
         }
+        _locaisAtendidos = null;
         try { Gravar(Dados, ArquivoDados); }
         catch
         {
@@ -403,12 +434,28 @@ public sealed partial class Armazenamento
     {
         var ids = new List<Guid>();
         if (paciente.LocalId is Guid proprio) ids.Add(proprio);
-        foreach (var documento in Dados.Historico.Where(d => d.PacienteId == paciente.Id))
-        {
-            var local = documento.Local == null ? null : Dados.Locais.FirstOrDefault(l => Texto.MesmoNome(l.Nome, documento.Local));
-            if (local != null && !ids.Contains(local.Id)) ids.Add(local.Id);
-        }
+        foreach (var id in LocaisAtendidos().GetValueOrDefault(paciente.Id, [])) if (!ids.Contains(id)) ids.Add(id);
         return ids.Select(id => Local(id)).OfType<LocalAtendimento>().ToList();
+    }
+
+    private Dictionary<Guid, List<Guid>>? _locaisAtendidos;
+
+    /// <summary>Paciente → locais onde já teve documento, numa passada só pelo Histórico (em vez de uma por paciente
+    /// a cada letra digitada no nome). Refeito depois de cada gravação ou importação.</summary>
+    private Dictionary<Guid, List<Guid>> LocaisAtendidos()
+    {
+        if (_locaisAtendidos != null) return _locaisAtendidos;
+        var mapa = new Dictionary<Guid, List<Guid>>();
+        var porNome = new Dictionary<string, Guid?>();
+        foreach (var documento in Dados.Historico)
+        {
+            if (documento.PacienteId is not Guid pid || documento.Local is not { } nome) continue;
+            if (!porNome.TryGetValue(nome, out var lid)) porNome[nome] = lid = Dados.Locais.FirstOrDefault(l => Texto.MesmoNome(l.Nome, nome))?.Id;
+            if (lid is not Guid id) continue;
+            if (!mapa.TryGetValue(pid, out var lista)) mapa[pid] = lista = [];
+            if (!lista.Contains(id)) lista.Add(id);
+        }
+        return _locaisAtendidos = mapa;
     }
 
     /// <summary>Para listas grandes: ids dos locais de cada paciente (cadastro + histórico), numa passada só.</summary>
