@@ -274,6 +274,16 @@ try
     Assert(sync.FavoritosPara(opera).Select(m => m.Id).SequenceEqual([apac.Id, rx.Id]), "favorito movido para antes de outro");
     sync.MoverFavorito(apac, null, opera);
     Assert(sync.FavoritosPara(opera).Select(m => m.Id).SequenceEqual([rx.Id, apac.Id]), "favorito movido para o fim");
+    // Reorganizar: repetido (maiúsculas diferentes) aparece uma vez e some ao mover; ordem alfabética.
+    var chaveOpera = opera.Id.ToString().ToUpperInvariant();
+    sync.Dados.FavoritosPorLocal[chaveOpera] = ["rx joelho", "apac fisio", "RX JOELHO"];
+    Assert(sync.FavoritosPara(opera).Select(m => m.Id).SequenceEqual([rx.Id, apac.Id]), "favorito repetido aparece uma vez só");
+    sync.MoverFavorito(apac, rx, opera);
+    Assert(sync.Dados.FavoritosPorLocal[chaveOpera].SequenceEqual(["apac fisio", "rx joelho"]), "mover limpa o favorito repetido");
+    sync.Dados.FavoritosPorLocal[chaveOpera] = ["rx joelho", "apac fisio"];
+    sync.OrdenarFavoritosAlfabeticamente(opera);
+    Assert(sync.FavoritosPara(opera).Select(m => m.Id).SequenceEqual([apac.Id, rx.Id]), "favoritos em ordem alfabética");
+    sync.MoverFavorito(apac, null, opera);
     sync.Dados.FavoritosPorLocal.Clear(); sync.Dados.Favoritos = ["apac fisio"]; sync.Salvar();
     var migrado = new Armazenamento(sync.Pasta);
     Assert(migrado.Dados.Favoritos.Count == 0 && migrado.Dados.FavoritosPorLocal[""].SequenceEqual(["apac fisio"])

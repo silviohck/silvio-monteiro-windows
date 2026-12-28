@@ -20,7 +20,7 @@ Atualizada em 18/11/2026 (todas as alterações do Mac até 17/11/2026: Prontuá
 | Documentos não ficam guardados: pasta temporária do app (Documentos gerados), apagados após 12 h, menos os da fila; "Só abrir" | Igual (06/11/2026) | — |
 | Sugestões de pacientes só do local escolhido | Igual (06/11/2026) | — |
 | Sugestões de CID só em campos de CID (não em {{CIDADE}}) | Igual (06/11/2026) | — |
-| Favoritos de cada local (estrela ao lado do modelo), em grade, reordenáveis (arrastar ou botão direito); favoritos antigos migram por local | Igual (06/11/2026; chave do local em maiúsculas, compatível com o dados.json do Mac) | — |
+| Favoritos de cada local (estrela ao lado do modelo), em grade, reordenáveis (Reorganizar: lista numerada com setas, 1º lugar, tirar e ordem alfabética; também arrastar ou botão direito); repetidos aparecem uma vez; favoritos antigos migram por local | Igual (28/12/2026; chave do local em maiúsculas, compatível com o dados.json do Mac) | — |
 | Nome do paciente e campos em maiúsculas; clicar num favorito mantém o nome | Igual (06/11/2026) | — |
 | "Gerar documento" usa o modelo que está na tela no clique; modelo alterado na pasta é copiado de novo antes de gerar | Igual (06/11/2026) | — |
 | Nome do documento nunca repete um do Histórico (o Word imprimiria o que já estivesse aberto) | Igual (06/11/2026) | — |
@@ -33,7 +33,7 @@ Atualizada em 18/11/2026 (todas as alterações do Mac até 17/11/2026: Prontuá
 | Negrito: Ctrl+B (⌘B no Mac) em qualquer campo; `**trecho**` sai em negrito no Word | Igual (18/11/2026) | Conferir no Word real |
 | Paciente compartilhado entre Gerar documento e Prontuário (só na memória) | Igual (18/11/2026) | — |
 | Cadastro: número, bairro, cidade, UF, CEP e CNS ({{NUMERO}}, {{BAIRRO}}, {{CIDADE_PACIENTE}}, {{UF}}, {{CEP}}, {{CNS}}) | Igual (18/11/2026) | — |
-| Backup: Restaurar uma cópia… (lista das cópias diárias com data, pacientes e documentos; confirmação; os dados de agora viram cópia antes; a fila de impressão continua a deste computador) e Usar outro arquivo… (Juntar ou Substituir) | Igual (25/11/2026; Juntar acrescenta sem trocar os cadastros abertos nas telas) | — |
+| Backup: Restaurar cópia… (texto curto na barra lateral; lista das cópias diárias com data, pacientes e documentos; confirmação; os dados de agora viram cópia antes; a fila de impressão continua a deste computador) e Usar outro arquivo… (Juntar ou Substituir) | Igual (25/11/2026; Juntar acrescenta sem trocar os cadastros abertos nas telas) | — |
 | Desempenho: modelos por local e locais de cada paciente guardados até os dados mudarem; sugestões filtram antes de ordenar; busca de modelos de atendimento com textos preparados | Igual (25/11/2026; no Windows a gravação já era uma por ação, sem agrupar) | — |
 | Fila: "Limpar fila"; Atendidos recentemente: "Limpar" e "Tirar desta lista" | Igual (18/11/2026) | — |
 | Impressão: só imprime se o Word abriu exatamente o arquivo certo (não um de mesmo nome de outra pasta) e se ele está à frente | Igual (18/11/2026) | Homologar com Word e impressora reais |
