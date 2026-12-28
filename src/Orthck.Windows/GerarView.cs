@@ -21,6 +21,8 @@ public sealed class GerarView : UserControl
     private Guid? _modeloId;
     private Guid? _pacienteEscolhido;
     private bool _outroPaciente;
+    /// <summary>Modo de mudar a ordem dos favoritos (lista numerada com setas).</summary>
+    private bool _organizandoFavoritos;
     private Dictionary<string, string> _valores = [];
     private int _copias = 1;
     private string? _aviso;
@@ -402,6 +404,16 @@ public sealed class GerarView : UserControl
     {
         var favoritos = Arm.FavoritosPara(Local);
         if (favoritos.Count == 0) return null;
+        var reorganizar = Ui.Link(_organizandoFavoritos ? "Pronto" : "Reorganizar", () => { _organizandoFavoritos = !_organizandoFavoritos; Atualizar(); }, estilo: Estilo.Apoio);
+        reorganizar.ToolTip = "Mudar a ordem dos favoritos com as setas, ou tirar um deles";
+        var cabecalho = Ui.Extremos(Ui.Texto("Favoritos deste local", Estilo.Legenda, Tema.TextoSecundario), reorganizar);
+        if (_organizandoFavoritos)
+        {
+            var lista = Ui.Coluna(4);
+            lista.Add(cabecalho);
+            lista.Add(OrganizarFavoritos(favoritos));
+            return Ui.Secao("Favoritos", Ui.GEstrelaCheia, lista, "A ordem daqui é a da grade: da esquerda para a direita, de cima para baixo.");
+        }
         var grade = new WrapPanel();
         for (var i = 0; i < favoritos.Count; i++)
         {
@@ -456,8 +468,43 @@ public sealed class GerarView : UserControl
             };
             grade.Children.Add(botao);
         }
-        var secao = Ui.Secao("Favoritos", Ui.GEstrelaCheia, grade, "Arraste ou clique com o botão direito para mudar a ordem. A estrela ao lado do modelo adiciona ou tira.");
-        return secao;
+        var conteudo = Ui.Coluna(4);
+        conteudo.Add(cabecalho);
+        conteudo.Add(grade);
+        return Ui.Secao("Favoritos", Ui.GEstrelaCheia, conteudo, "Reorganizar muda a ordem (também dá para arrastar ou usar o botão direito). A estrela ao lado do modelo adiciona ou tira.");
+    }
+
+    /// <summary>Modo Reorganizar: lista numerada, de cima para baixo, com setas para subir e descer.</summary>
+    private FrameworkElement OrganizarFavoritos(List<ModeloDocumento> favoritos)
+    {
+        var lista = Ui.Coluna(4);
+        for (var i = 0; i < favoritos.Count; i++)
+        {
+            var favorito = favoritos[i];
+            var posicao = i;
+            void Mover(ModeloDocumento? destino) => Ui.Executar(() => { Arm.MoverFavorito(favorito, destino, Local); Atualizar(); });
+            var topo = Ui.BotaoIcone(Ui.GTopo, "Mover para o primeiro lugar", () => Mover(favoritos[0]));
+            topo.IsEnabled = posicao > 0;
+            var subir = Ui.BotaoIcone(Ui.GSetaCima, "Subir uma posição", () => Mover(favoritos[posicao - 1]));
+            subir.IsEnabled = posicao > 0;
+            var descer = Ui.BotaoIcone(Ui.GSetaBaixo, "Descer uma posição", () => Mover(posicao + 2 < favoritos.Count ? favoritos[posicao + 2] : null));
+            descer.IsEnabled = posicao < favoritos.Count - 1;
+            var tirar = Ui.BotaoIcone(Ui.GFechar, "Tirar dos favoritos", () => Ui.Executar(() => { Arm.AlternarFavorito(favorito, Local?.Id); Atualizar(); }));
+            var numero = Ui.Texto($"{posicao + 1}.", Estilo.Normal, Tema.TextoSecundario);
+            numero.Width = 28; numero.TextAlignment = TextAlignment.Right; numero.VerticalAlignment = VerticalAlignment.Center;
+            var nome = Ui.Texto(favorito.Nome);
+            nome.TextWrapping = TextWrapping.NoWrap; nome.TextTrimming = TextTrimming.CharacterEllipsis; nome.VerticalAlignment = VerticalAlignment.Center;
+            var linha = Ui.Extremos(Ui.Linha(8, numero, nome), Ui.Linha(2, topo, subir, descer, tirar));
+            var cartao = Ui.Cartao(linha, Tema.Superficie, 6, 4);
+            cartao.BorderThickness = new Thickness(1);
+            cartao.SetResourceReference(Border.BorderBrushProperty, Tema.Borda);
+            lista.Add(cartao);
+        }
+        var alfabetica = Ui.Botao("Pôr em ordem alfabética", () => Ui.Executar(() => { Arm.OrdenarFavoritosAlfabeticamente(Local); Atualizar(); }),
+            dica: "Ordena de A a Z; depois dá para ajustar com as setas");
+        var pronto = Ui.Botao("Pronto", () => { _organizandoFavoritos = false; Atualizar(); }, principal: true);
+        lista.Add(Ui.Extremos(alfabetica, pronto), 6);
+        return lista;
     }
 
     /// <summary>Abre o modelo favorito; o nome digitado continua.</summary>
