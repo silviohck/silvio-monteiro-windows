@@ -235,13 +235,15 @@ public sealed class JanelaPrincipal : Window
     private FrameworkElement SecaoBackup()
     {
         var backup = Ui.Coluna(6);
-        backup.Add(Ui.TituloSecao("Backup", Ui.GBackup));
-        var restaurar = Ui.Botao("Restaurar uma cópia…", AbrirRestauracao, glifo: Ui.GRelogio,
-            dica: "Volta os pacientes, locais e histórico para uma das cópias diárias guardadas pelo app");
+        var titulo = Ui.TituloSecao("Backup", Ui.GBackup);
+        titulo.ToolTip = "Uma cópia dos dados é guardada sozinha todo dia (últimos 30 dias).";
+        backup.Add(titulo);
+        // Texto curto para caber na barra lateral estreita, sem cortar.
+        var restaurar = Ui.Botao("Restaurar cópia…", AbrirRestauracao, glifo: Ui.GRelogio,
+            dica: "Uma cópia dos dados é guardada sozinha todo dia (últimos 30 dias). Clique para voltar os pacientes, locais e histórico para uma delas.");
         restaurar.HorizontalAlignment = HorizontalAlignment.Stretch;
         backup.Add(restaurar);
-        backup.Add(Quebra(Ui.Texto("Uma cópia dos dados é guardada sozinha todo dia (últimos 30 dias).", Estilo.Legenda, Tema.TextoSecundario)));
-        backup.Add(CopiaNaNuvem(), 4);
+        backup.Add(CopiaNaNuvem());
         return backup;
     }
 
@@ -257,7 +259,7 @@ public sealed class JanelaPrincipal : Window
         var p = Ui.Coluna(2);
         if (!Arm.GoogleConectado)
         {
-            var conectar = Ui.Botao("Conectar ao Google Drive…", () => ConectarGoogle(), glifo: Ui.GNuvem,
+            var conectar = Ui.Botao("Conectar ao Drive…", () => ConectarGoogle(), glifo: Ui.GNuvem,
                 dica: "Guarda os dados no seu Google Drive e, ao abrir o app, traz o que mudou em outro computador");
             conectar.HorizontalAlignment = HorizontalAlignment.Stretch;
             p.Add(conectar);
@@ -283,7 +285,12 @@ public sealed class JanelaPrincipal : Window
             var titulo = Ui.Linha(6, Ui.Icone(Arm.SincronizandoDrive ? Ui.GSincronizar : Ui.GNuvem, 14), Ui.Texto("Google Drive"));
             p.Add(Ui.Extremos(titulo, mais));
             if (Arm.SituacaoNuvem.Length > 0) p.Add(Quebra(Ui.Texto(Arm.SituacaoNuvem, Estilo.Legenda, Tema.TextoSecundario)));
-            if (Arm.EnvioPendente) p.Add(Quebra(Ui.Texto("Mudanças vão para o Drive em até 30 segundos (ou ao fechar o app).", Estilo.Legenda, Tema.TextoSecundario)));
+            if (Arm.EnvioPendente)
+            {
+                var pendente = Ui.Texto("Envio ao Drive em instantes…", Estilo.Legenda, Tema.TextoSecundario);
+                pendente.ToolTip = "Mudanças vão para o Drive em até 30 segundos (ou ao fechar o app).";
+                p.Add(pendente);
+            }
         }
         if (!Arm.GoogleConectado && Arm.SituacaoNuvem.Length > 0) p.Add(Quebra(Ui.Texto(Arm.SituacaoNuvem, Estilo.Legenda, Tema.TextoSecundario)));
         return p;

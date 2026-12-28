@@ -19,7 +19,7 @@ Atualizada em 02/12/2026 (todas as alterações do Mac até 24/11/2026); reescri
 | Documentos não ficam guardados: pasta temporária do app (Documentos gerados), apagados após 12 h, menos os da fila; "Só abrir" | Igual (06/11/2026) | — |
 | Sugestões de pacientes só do local escolhido | Igual (06/11/2026) | — |
 | Sugestões de CID só em campos de CID (não em {{CIDADE}}) | Igual (06/11/2026) | — |
-| Favoritos de cada local (estrela ao lado do modelo), em grade, reordenáveis (arrastar ou botão direito); favoritos antigos migram por local | Igual (06/11/2026; chave do local em maiúsculas, compatível com o dados.json do Mac) | — |
+| Favoritos de cada local (estrela ao lado do modelo), em grade, reordenáveis (Reorganizar: lista numerada com setas, 1º lugar, tirar e ordem alfabética; também arrastar ou botão direito); repetidos aparecem uma vez; favoritos antigos migram por local | Igual (28/12/2026; chave do local em maiúsculas, compatível com o dados.json do Mac) | — |
 | Nome do paciente e campos em maiúsculas; clicar num favorito mantém o nome | Igual (06/11/2026) | — |
 | "Gerar documento" usa o modelo que está na tela no clique; modelo alterado na pasta é copiado de novo antes de gerar | Igual (06/11/2026) | — |
 | Nome do documento nunca repete um do Histórico (o Word imprimiria o que já estivesse aberto) | Igual (06/11/2026) | — |
@@ -44,7 +44,7 @@ Atualizada em 02/12/2026 (todas as alterações do Mac até 24/11/2026); reescri
 | Procurar/instalar impressoras na rede | Abre Configurações › Impressoras do Windows | — |
 | CID-10 e SIGTAP embutidos (TUSS removida nos dois), busca sem acentos, filtro por capítulo/grupo, copiar | Igual (mesmas tabelas, `tools/gerar_tabelas.py`) | — |
 | Compactar pasta sincronizada (.zip) | Saiu, como no Mac (24/11/2026); a cópia fora do computador é a do Google Drive | — |
-| Backup diário (30) e "Restaurar uma cópia…" (lista com data, pacientes e documentos; os dados de agora viram uma cópia; a fila de agora continua) | Igual (02/12/2026); também ao abrir com dados ilegíveis | — |
+| Backup diário (30) e "Restaurar cópia…" (texto curto na barra lateral; lista com data, pacientes e documentos; os dados de agora viram uma cópia; a fila de agora continua) | Igual (02/12/2026); também ao abrir com dados ilegíveis | — |
 | Gerar: trocar de subpasta não escolhe sozinho o primeiro modelo (só quando há um único) | Igual (02/12/2026) | — |
 | Gerar: o botão mostra o modelo ("Gerar “Laudo”") e não gera se o modelo mudou; só Ctrl+Enter gera (o Enter sozinho não) | Igual (02/12/2026; Ctrl no lugar de ⌘) | — |
 | Atendidos recentemente do mais recente para o mais antigo | Igual (02/12/2026) | — |

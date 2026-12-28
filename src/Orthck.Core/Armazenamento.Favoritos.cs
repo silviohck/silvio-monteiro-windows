@@ -25,9 +25,20 @@ public sealed partial class Armazenamento
     public List<ModeloDocumento> FavoritosPara(LocalAtendimento? local)
     {
         var disponiveis = ModelosPara(local);
+        // Sem repetidos: um nome guardado duas vezes (ex.: maiúsculas diferentes) embaralharia a ordem.
         return ListaDeFavoritos(local?.Id)
             .Select(nome => disponiveis.FirstOrDefault(m => Texto.MesmoNome(m.Nome, nome)))
-            .OfType<ModeloDocumento>().ToList();
+            .OfType<ModeloDocumento>().DistinctBy(m => m.Id).ToList();
+    }
+
+    /// <summary>Põe os favoritos do local em ordem alfabética (o usuário ajusta depois, se quiser).</summary>
+    public void OrdenarFavoritosAlfabeticamente(LocalAtendimento? local)
+    {
+        var lista = ListaDeFavoritos(local?.Id);
+        if (lista.Count < 2) return;
+        var comparador = StringComparer.InvariantCultureIgnoreCase;
+        Dados.FavoritosPorLocal[ChaveDosFavoritos(local?.Id)] = [.. lista.OrderBy(n => n, comparador)];
+        Salvar();
     }
 
     /// <summary>Muda a posição de um favorito: para antes de <paramref name="destino"/> (null = para o fim).

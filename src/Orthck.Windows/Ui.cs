@@ -22,7 +22,7 @@ public static class Ui
         GSincronizar = "\uE895", GEngrenagem = "\uE713", GMais = "\uE710", GLixeira = "\uE74D", GBusca = "\uE721", GCopiar = "\uE8C8",
         GColar = "\uE77F", GPessoa = "\uE77B", GPessoaMais = "\uE8FA", GOk = "\uE73E", GOkCirculo = "\uE930", GAviso = "\uE7BA",
         GFechar = "\uE711", GFecharCirculo = "\uE711", GVoltar = "\uE72B", GProximo = "\uE72A", GAtualizar = "\uE72C", GZip = "\uF012",
-        GSalvar = "\uE74E", GCampos = "\uE8FD", GTelefone = "\uE717", GNota = "\uE70B", GMundo = "\uE774", GSetaBaixo = "\uE70D",
+        GSalvar = "\uE74E", GCampos = "\uE8FD", GTelefone = "\uE717", GNota = "\uE70B", GMundo = "\uE774", GSetaBaixo = "\uE70D", GSetaCima = "\uE70E", GTopo = "\uE74A",
         GTrocar = "\uE8AB", GAbrir = "\uE8E5", GImportar = "\uE896", GPaleta = "\uE790", GBackup = "\uE777",
         GEstrela = "\uE734", GEstrelaCheia = "\uE735", GParar = "\uE71A",
         GProntuario = "\uE9F9", GNuvem = "\uE753", GEnviar = "\uE898", GNegrito = "\uE8DD", GBorracha = "\uE75C", GMaisOpcoes = "\uE712";
